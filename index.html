@@ -118,12 +118,12 @@ body{background:#fdf3e7;background-image:radial-gradient(#f1dcc6 2px,transparent
 .node.nudge{animation:nudge .35s;transform-box:fill-box;transform-origin:center}
 @keyframes nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-5px)}70%{transform:translateX(5px)}}
 /* certs */
-.clist{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 16px}
+.clist{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 16px;max-height:min(54vh,430px);overflow-y:auto;overflow-x:hidden;padding:2px 4px 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
 .citem{padding:12px 8px;border-radius:20px;background:#fff;border:3px solid #ecd9c4;cursor:pointer}
 .citem svg{width:56px;height:56px}
 .citem b{display:block;font-size:15px;margin-top:2px}
 .citem small{color:#a08572;font-size:12px}
-.citem.lk{opacity:.5}
+.citem.lk{background:#f7efe6}
 .certwrap{width:100%;max-width:376px;max-height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:18px 16px 8px}
 .cert{width:100%;padding:10px;background:var(--c1);border-radius:24px;box-shadow:0 8px 0 rgba(107,74,58,.16);position:relative}
 .cert-in{position:relative;background-color:#fffdf8;background-image:radial-gradient(var(--c3) 2px,transparent 2.5px);background-size:18px 18px;border:3px solid var(--c2);border-radius:16px;outline:2px dashed var(--c2);outline-offset:-10px;padding:20px 14px 16px;text-align:center}
@@ -168,7 +168,7 @@ body{background:#fdf3e7;background-image:radial-gradient(#f1dcc6 2px,transparent
     <div class="best sub" id="classicBest"></div>
     <button class="btn soft" id="bCerts">證書</button>
   </div>
-  <div class="ver" id="ver">版本 2026.12.13 11:35</div>
+  <div class="ver" id="ver">版本 2026.12.14 09:50</div>
 </div>
 
 <!-- 遊戲 -->
@@ -231,8 +231,8 @@ window.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:fa
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 
 /* ---------- 存檔 ---------- */
-// {v:版本, l:已通關到第幾關, h:提示次數, n:證書名字, c:經典最少剩幾顆(0=沒紀錄), d:[4張證書取得日期 yyyymmdd], m:音樂, e:音效}
-let S={v:1,l:0,h:0,n:'',c:0,d:[0,0,0,0],m:1,e:1};
+// {v:版本, l:已通關到第幾關, h:提示次數, n:證書名字, c:經典最少剩幾顆(0=沒紀錄), d:[22張證書取得日期 yyyymmdd，前21張=第100/250/500…5000關，最後1張=經典], m:音樂, e:音效}
+let S={v:1,l:0,h:0,n:'',c:0,d:new Array(22).fill(0),m:1,e:1};
 function load(){
   let o=null;
   try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -241,10 +241,13 @@ function load(){
     S.h=Math.max(0,o.h|0);
     S.n=typeof o.n==='string'?o.n.slice(0,12):'';
     S.c=Math.max(0,o.c|0);
-    if(Array.isArray(o.d))for(let i=0;i<4;i++)S.d[i]=o.d[i]|0;
+    if(Array.isArray(o.d)){
+      if(o.d.length<=4){S.d[0]=o.d[0]|0;S.d[4]=o.d[1]|0;S.d[20]=o.d[2]|0;S.d[21]=o.d[3]|0} // 舊版 4 張證書 -> 新版位置
+      else for(let i=0;i<22;i++)S.d[i]=o.d[i]|0;
+    }
     S.m=o.m===0?0:1;S.e=o.e===0?0:1;
   }
-  if(DEMO&&!o){S.l=MAXL;S.h=3;S.c=1;S.n='小明';S.d=[20261201,20261205,20261213,20261213];save()}
+  if(DEMO&&!o){S.l=MAXL;S.h=3;S.c=1;S.n='小明';S.d.fill(20261213);save()}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
@@ -532,12 +535,19 @@ function solve(st0,ms){
 }
 
 /* ---------- 證書 ---------- */
-const CERTS=[
- {t:'小小跳棋手',need:'通過第 100 關',ok:()=>S.l>=100,txt:'順利通過第 100 關，<br>展現了冷靜又聰明的思考力。',col:['#f6c9b8','#e58e7a','#fbe6df','#c9735f'],bi:0,stars:1},
- {t:'跳棋高手',need:'通過第 1000 關',ok:()=>S.l>=1000,txt:'順利通過第 1000 關，<br>是名副其實的跳棋高手。',col:['#f7e0a6','#e0a83a','#fdf1d0','#b9801c'],bi:3,stars:2},
- {t:'鑽石棋大師',need:'通過全部 5000 關',ok:()=>S.l>=MAXL,txt:'通過全部 5000 關，<br>榮獲鑽石棋大師稱號。',col:['#d9c6f0','#9b7bd0','#efe6fa','#7a55b8'],bi:4,stars:3},
- {t:'經典挑戰王',need:'經典棋盤只剩 1 顆',ok:()=>S.c===1,txt:'在經典十字棋盤上，<br>只留下最後 1 顆棋子。',col:['#bfe0f0','#5ea6cc','#e3f2f9','#3a85b5'],bi:2,stars:3}
-];
+const CLV=[100];for(let k=250;k<=MAXL;k+=250)CLV.push(k);
+const CNAMES=['小小跳棋手','跳棋學徒','跳棋達人','跳棋好手','跳棋高手','跳棋能手','跳棋行家','跳棋名將','跳棋專家','跳棋大將','跳棋宗師','跳棋棋士','跳棋棋聖','跳棋傳奇','跳棋王者','跳棋霸主','跳棋至尊','跳棋賢者','跳棋仙人','跳棋神人','鑽石棋大師'];
+const CCOLS=[['#f6c9b8','#e58e7a','#fbe6df','#c9735f'],['#bfe0f0','#5ea6cc','#e3f2f9','#3a85b5'],['#d9c6f0','#9b7bd0','#efe6fa','#7a55b8'],['#cfe8bd','#7fb45f','#eaf5df','#5a8c3f'],['#f7e0a6','#e0a83a','#fdf1d0','#b9801c']];
+const CPHR=['展現了冷靜又聰明的思考力。','每一步都跳得又穩又準。','棋力一路向上，令人佩服。','腦筋轉得又快又靈活。','是名副其實的跳棋高手。'];
+const CBI=[0,3,4,5,6,1,2];
+const CERTS=CLV.map((n,i)=>{
+  const last=n>=MAXL;
+  return{t:CNAMES[i],need:`通過第 ${n} 關`,ok:()=>S.l>=n,
+    txt:last?`通過全部 ${MAXL} 關，<br>榮獲鑽石棋大師稱號。`:`順利通過第 ${n} 關，<br>${CPHR[i%5]}`,
+    col:last?CCOLS[2]:CCOLS[i%5],bi:CBI[i%7],stars:last?3:i<3?1:i<12?2:3,a:i===0?0:last?2:1};
+});
+const CI=CERTS.length; // 經典證書的位置（最後一張）
+CERTS.push({t:'經典挑戰王',need:'經典棋盤只剩 1 顆',ok:()=>S.c===1,txt:'在經典十字棋盤上，<br>只留下最後 1 顆棋子。',col:['#bfe0f0','#5ea6cc','#e3f2f9','#3a85b5'],bi:2,stars:3,a:3});
 function checkCerts(){
   const got=[];
   CERTS.forEach((c,i)=>{if(c.ok()&&!S.d[i]){S.d[i]=today();got.push(i)}});
@@ -545,13 +555,18 @@ function checkCerts(){
   return got;
 }
 function medal(on,i){
-  const col=on?['#e58e7a','#e8b860','#c9735f','#9fb8e0'][i]:'#d9c8b6';
-  return `<svg viewBox="0 0 60 60"><path d="M20 30 L14 56 L22 51 L27 58 L30 34z" fill="${on?'#f3b8a6':'#e6d8ca'}"/><path d="M40 30 L46 56 L38 51 L33 58 L30 34z" fill="${on?'#f3b8a6':'#e6d8ca'}"/><circle cx="30" cy="24" r="18" fill="${col}"/><circle cx="30" cy="24" r="12" fill="#fffaf3" opacity=".9"/>`+
-   (on?'<circle cx="25.5" cy="22" r="2" fill="#4b4566"/><circle cx="34.5" cy="22" r="2" fill="#4b4566"/><path d="M26.5 27 q3.5 3 7 0" fill="none" stroke="#4b4566" stroke-width="1.8" stroke-linecap="round"/>':'<rect x="25" y="22" width="10" height="8" rx="2" fill="#d9c8b6"/><path d="M27 22v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#d9c8b6" stroke-width="2"/>')+'</svg>';
+  if(!on)return `<svg viewBox="0 0 60 60"><g fill="#5a4a42" opacity=".8"><path d="M20 30 L14 56 L22 51 L27 58 L30 34z"/><path d="M40 30 L46 56 L38 51 L33 58 L30 34z"/><circle cx="30" cy="24" r="18"/></g><text x="30" y="33" text-anchor="middle" font-size="24" font-weight="800" fill="#fffaf3" font-family="PingFang TC,Microsoft JhengHei,sans-serif">?</text></svg>`;
+  const col=['#e58e7a','#e8b860','#c9735f','#9fb8e0'][i%4];
+  return `<svg viewBox="0 0 60 60"><path d="M20 30 L14 56 L22 51 L27 58 L30 34z" fill="#f3b8a6"/><path d="M40 30 L46 56 L38 51 L33 58 L30 34z" fill="#f3b8a6"/><circle cx="30" cy="24" r="18" fill="${col}"/><circle cx="30" cy="24" r="12" fill="#fffaf3" opacity=".9"/>`+
+   '<circle cx="25.5" cy="22" r="2" fill="#4b4566"/><circle cx="34.5" cy="22" r="2" fill="#4b4566"/><path d="M26.5 27 q3.5 3 7 0" fill="none" stroke="#4b4566" stroke-width="1.8" stroke-linecap="round"/></svg>';
 }
 function openCerts(){
-  $('clist').innerHTML=CERTS.map((c,i)=>{const on=!!S.d[i];return `<div class="citem${on?'':' lk'}" data-i="${i}">${medal(on,i)}<b>${c.t}</b><small>${on?'點我查看':c.need}</small></div>`}).join('');
-  $('clist').querySelectorAll('.citem').forEach(el=>tap(el,()=>{const i=+el.dataset.i;if(S.d[i])openCert(i);else toast(CERTS[i].need)}));
+  checkCerts();
+  $('clist').innerHTML=CERTS.map((c,i)=>{const on=!!S.d[i];
+    const name=on||i===0?c.t:'？？？',sm=on?'點我查看':i===0?c.need:'尚未解鎖';
+    return `<div class="citem${on?'':' lk'}" data-i="${i}">${medal(on,i)}<b>${name}</b><small>${sm}</small></div>`}).join('');
+  $('clist').querySelectorAll('.citem').forEach(el=>tap(el,()=>{const i=+el.dataset.i;if(S.d[i])openCert(i);else toast(i===0?CERTS[i].need:'繼續挑戰就會揭曉')}));
+  $('clist').scrollTop=0;
   openOv('ovCerts');
 }
 function pegG(id,x,y,s,mood){
@@ -570,9 +585,9 @@ function certArt(i){
   const ox=(W-B.C*cs)/2,oy=(H-B.R*cs)/2+3;
   const rnd=mulberry(i*77+5);
   const st=new Uint8Array(B.N);
-  if(i===0)for(let v=0;v<B.N;v++)st[v]=rnd()<.5?1:0;
-  else if(i===1)for(let v=0;v<B.N;v++)st[v]=rnd()<.6?1:0;
-  else if(i===2)st.fill(1);
+  if(c.a===0)for(let v=0;v<B.N;v++)st[v]=rnd()<.5?1:0;
+  else if(c.a===1)for(let v=0;v<B.N;v++)st[v]=rnd()<.6?1:0;
+  else if(c.a===2)st.fill(1);
   else st[B.vi[3*B.C+3]]=1;
   const P=v=>[ox+B.cells[v][1]*cs+cs/2,oy+B.cells[v][0]*cs+cs/2];
   let s='';
@@ -588,7 +603,7 @@ function certArt(i){
   B.cells.forEach(([r,cc])=>{s+=`<rect x="${ox+cc*cs+.6}" y="${oy+r*cs}" width="${cs-1.2}" height="${cs-1.2}" rx="${cs*.32}" fill="#f6e3cc"/>`});
   B.cells.forEach((_,v)=>{const [x,y]=P(v);s+=`<circle cx="${x}" cy="${y-.6}" r="${cs*.15}" fill="#e3c6a8"/>`});
   for(let v=0;v<B.N;v++)if(st[v]){const [x,y]=P(v);s+=pegG((v*5+i)%PAL.length,x,y-1,cs*.8/90)}
-  if(i<2){
+  if(c.a<2){
     const mv=B.moves.find(m=>st[m[0]]&&st[m[1]]&&!st[m[2]]);
     if(mv){
       const a=P(mv[0]),t=P(mv[2]),mx=(a[0]+t[0])/2,my=(a[1]+t[1])/2-cs*1.4;
@@ -596,11 +611,11 @@ function certArt(i){
     }
   }
   const cv=B.vi[3*B.C+3],[cx0,cy0]=P(cv);
-  if(i===2){
+  if(c.a===2){
     const k=cs/15;
     s+=`<g transform="translate(${cx0} ${cy0-cs*.38}) scale(${k})"><path d="M-10 0 L-10 -10 L-5 -5 L0 -13 L5 -5 L10 -10 L10 0Z" fill="#f2c14e" stroke="#e0a83a" stroke-width="1.6" stroke-linejoin="round"/></g>`;
   }
-  if(i===3){
+  if(c.a===3){
     const k=cs/22;
     s+=`<g transform="translate(${cx0} ${cy0-cs*1.55}) scale(${k})"><path d="M0 -17 L5 -5 L18 -4 L8 4 L11 17 L0 10 L-11 17 L-8 4 L-18 -4 L-5 -5Z" fill="#f2c14e" stroke="#e0a83a" stroke-width="2" stroke-linejoin="round"/></g>`;
   }
@@ -612,7 +627,7 @@ function openCert(i){
   const box=$('certBox');
   ['--c1','--c2','--c3','--c4'].forEach((v,k)=>box.style.setProperty(v,col[k]));
   const stats=[];
-  if(i===3){stats.push('經典棋盤 剩 1 顆');if(S.l)stats.push(`已通關 ${S.l} 關`)}
+  if(c.a===3){stats.push('經典棋盤 剩 1 顆');if(S.l)stats.push(`已通關 ${S.l} 關`)}
   else{stats.push(`已通關 ${S.l} 關`);if(S.c)stats.push(`經典最佳 剩 ${S.c} 顆`)}
   const stars=[0,1,2].map(k=>`<svg viewBox="0 0 50 50"><path d="${STAR_D}" fill="${k<c.stars?'#ffc94d':'#eadccb'}" stroke="${k<c.stars?'#e0a020':'#dccab4'}" stroke-width="3" stroke-linejoin="round"/></svg>`).join('');
   const corner=(cl,id)=>`<div class="corner ${cl}">${faceSvg(id)}</div>`;
@@ -642,7 +657,7 @@ function win(){
   if(G.mode==='classic'){
     const nr=S.c===0||S.c>1;S.c=1;save();
     const got=checkCerts();
-    P.innerHTML=`<svg class="pic" viewBox="0 0 100 100">${faceSvg(0).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><h2>挑戰成功</h2><p>經典棋盤只剩最後 1 顆</p><div class="row">${got.length?'<button class="btn gold" data-a="cert3">看證書</button>':''}<button class="btn soft" data-a="home">回首頁</button></div>`;
+    P.innerHTML=`<svg class="pic" viewBox="0 0 100 100">${faceSvg(0).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><h2>挑戰成功</h2><p>經典棋盤只剩最後 1 顆</p><div class="row">${got.length?`<button class="btn gold" data-a="cert${got[got.length-1]}">看證書</button>`:''}<button class="btn soft" data-a="home">回首頁</button></div>`;
   }else{
     const L=G.level;let extra='';
     if(L===S.l+1){
