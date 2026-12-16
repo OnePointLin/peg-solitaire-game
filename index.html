@@ -9,7 +9,7 @@
 <script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:none}
 body{background:#fdf3e7;background-image:radial-gradient(#f1dcc6 2px,transparent 2px);background-size:22px 22px;color:#6b4a3a;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center}
 .screen.on{display:flex}
@@ -66,6 +66,7 @@ body{background:#fdf3e7;background-image:radial-gradient(#f1dcc6 2px,transparent
 .pill{background:#fffaf3;border:3px solid #ecd9c4;border-radius:999px;padding:7px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 0 #ecd9c4;white-space:nowrap}
 #stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
 #board{position:relative;touch-action:none}
+#game,#stage{touch-action:none;overflow:hidden}
 #board svg.bg{position:absolute;left:0;top:0;pointer-events:none}
 .peg{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .peg .pi{width:100%;height:100%;transition:transform .15s;filter:drop-shadow(0 3px 0 rgba(160,110,80,.25))}
@@ -168,7 +169,7 @@ body{background:#fdf3e7;background-image:radial-gradient(#f1dcc6 2px,transparent
     <div class="best sub" id="classicBest"></div>
     <button class="btn soft" id="bCerts">證書</button>
   </div>
-  <div class="ver" id="ver">版本 2026.12.14 09:50</div>
+  <div class="ver" id="ver">版本 2026.12.16 11:23</div>
 </div>
 
 <!-- 遊戲 -->
@@ -224,7 +225,12 @@ const MAXL=5000;
 
 /* ---------- 禁止縮放 ---------- */
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{
+  if(e.touches.length>1){e.preventDefault();return}
+  const sc=e.target.closest&&e.target.closest('#mapSc,.certwrap,.clist');
+  if(!sc||sc.scrollHeight<=sc.clientHeight)e.preventDefault();
+},{passive:false});
+document.addEventListener('scroll',()=>{window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0},true);
 let lastTE=0;
 document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<350&&e.target.tagName!=='INPUT')e.preventDefault();lastTE=n},{passive:false});
 window.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
